@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1
+
+- 兼容 AstrBot 4.30.0 正式版：
+  - 夜间外部工具黑名单适配 4.30 的 MCP 命名空间前缀（`mcp__<server>__`），同时检查权限包装保留的来源原始名，防止发送、定时、转交类 MCP 工具绕过夜间黑名单。
+  - `send_message_to_user` 发送带文字说明的文件附件时，回执保留说明正文后再追加 `[文件]`，避免目标会话后续补入上下文时丢失附件交代。
+  - 闹钟排队事件因目标配置找不到对应 `PipelineScheduler` 被宿主记录 `pipeline_end(status="error")` 丢弃时，及时结算为失败并释放执行登记。
+  - 同步更新 4.30 离线测试夹具以适配 `record_agent_stats` 移除、子代理会话检查和权限回调三参数签名。
+- 版本升为 0.5.1。
+
 ## 0.5.0
 
 - 兼容 AstrBot 4.30.0-beta.1：4.30 删除了旧 `CronMessageEvent` 与 `[CronJob]` 任务总结，定时派发改为经正常事件队列的 `AgentWakeupEvent`，唤醒事件也不再携带旧任务信息，导致旧版 AstrHe 无法加载。夜间静默事件改为基于新旧版本共有的 `AstrMessageEvent` 构造，插件加载、夜间复盘与工具循环恢复正常。

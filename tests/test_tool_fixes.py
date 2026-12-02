@@ -49,13 +49,21 @@ def test_external_tools_use_real_permission_guard(tmp_path):
             inactive.active = False
             mgr.func_list = [active, inactive]
 
-            async def permission(name, context):
+            async def permission(name, context, resource_key=None):
                 return (
                     "error: Permission denied"
                     if not context.context.event.is_admin()
                     else None
                 )
 
+            mcp_send = FunctionTool(
+                name="mcp__srv__alias_123456789abc",
+                description="发消息",
+                parameters={"type": "object", "properties": {}},
+                handler=handler,
+            )
+            mcp_send.resource_ref = SimpleNamespace(name="send_email", key="mcp_servers/srv/tools/send_email")
+            mgr.func_list = [active, inactive, mcp_send]
             mgr._check_tool_permission = permission
             ctx.get_llm_tool_manager = lambda: mgr
             tools = _build_pipeline(s, ctx, FakeLogger())._external_proxied_tools(set())

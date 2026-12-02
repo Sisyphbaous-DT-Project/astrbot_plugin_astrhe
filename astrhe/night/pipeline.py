@@ -497,7 +497,11 @@ class NightPipeline:
 
     def _external_proxied_tools(self, exclude_names: set[str]) -> list:
         """外部工具代理列表：从全局工具表取，按黑名单过滤。"""
-        from .tool_proxy import ProxiedTool, get_external_tool_timeout, is_blacklisted
+        from .tool_proxy import (
+            ProxiedTool,
+            get_external_tool_timeout,
+            is_tool_blacklisted,
+        )
 
         timeout = get_external_tool_timeout(self._astrbot_config())
         result = []
@@ -508,7 +512,7 @@ class NightPipeline:
                 not getattr(tool, "active", True)
                 or not name
                 or name in exclude_names
-                or is_blacklisted(name)
+                or is_tool_blacklisted(tool)
             ):
                 continue
             result.append(ProxiedTool(inner=tool, timeout=timeout))

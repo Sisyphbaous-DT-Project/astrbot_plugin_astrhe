@@ -493,8 +493,12 @@ class WakeupCompat:
             try:
                 return record()(action, **fields)
             finally:
-                if action == "pipeline_end" and fields.get("status") == "cancelled":
-                    ended(reason="宿主取消了排队事件")
+                if action == "pipeline_end":
+                    status = fields.get("status")
+                    if status == "cancelled":
+                        ended(reason="宿主取消了排队事件")
+                    elif status == "error":
+                        ended(reason=str(fields.get("error") or "宿主丢弃了排队事件"))
 
         event.trace.record = record_end
         try:

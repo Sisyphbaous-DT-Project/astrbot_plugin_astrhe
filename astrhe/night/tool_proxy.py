@@ -44,7 +44,30 @@ def is_blacklisted(name: str) -> bool:
         return True
     if name.startswith("astrhe_") and name not in C.NIGHT_ASTRHE_TOOL_WHITELIST:
         return True
+    if name.startswith("mcp__"):
+        parts = name.split("__", 2)
+        if len(parts) == 3 and parts[2] and is_blacklisted(parts[2]):
+            return True
     return False
+
+
+def _tool_blacklist_names(tool: Any) -> tuple[str, ...]:
+    """提取工具对外名与来源原始名，兼容 4.30 MCP 命名空间及权限包装。"""
+    names: list[str] = []
+    for candidate in (
+        getattr(tool, "name", ""),
+        getattr(getattr(tool, "resource_ref", None), "name", ""),
+        getattr(getattr(tool, "mcp_tool", None), "name", ""),
+    ):
+        if isinstance(candidate, str) and candidate and candidate not in names:
+            names.append(candidate)
+    return tuple(names)
+
+
+def is_tool_blacklisted(tool: Any) -> bool:
+    """按工具对外名与来源原始名判断是否在夜间黑名单中。"""
+    names = _tool_blacklist_names(tool)
+    return not names or any(is_blacklisted(candidate) for candidate in names)
 
 
 def get_external_tool_timeout(astrbot_config: Any) -> int:
@@ -168,7 +191,7 @@ def build_night_toolset(
         name = getattr(tool, "name", "")
         if not getattr(tool, "active", True) or not name or name in internal_names:
             continue
-        if is_blacklisted(name):
+        if is_tool_blacklisted(tool):
             excluded.append(name)
             continue
         result.append(ProxiedTool(inner=tool, timeout=timeout))

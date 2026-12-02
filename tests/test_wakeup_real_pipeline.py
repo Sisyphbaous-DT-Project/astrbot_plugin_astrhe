@@ -118,7 +118,9 @@ async def harness(tmp_path, monkeypatch):
         kb_manager=None,
     )
     cron.ctx = ctx
-    native = AstrAgentRuntime(ctx, agent_configs=MagicMock(), subagents=MagicMock())
+    subagents = MagicMock()
+    subagents.store.find_native_conversation.return_value = None
+    native = AstrAgentRuntime(ctx, agent_configs=MagicMock(), subagents=subagents)
     ctx.agent = NS(_runtimes={"astrbot": native})
     registry = star_handler.StarHandlerRegistry()
     maps = {}
@@ -140,7 +142,8 @@ async def harness(tmp_path, monkeypatch):
     meta.activated = True
     for handler in registry:
         handler.handler = getattr(plugin, handler.handler_name)
-    monkeypatch.setattr(native_session, "record_agent_stats", AsyncMock())
+    if hasattr(native_session, "record_agent_stats"):
+        monkeypatch.setattr(native_session, "record_agent_stats", AsyncMock())
     monkeypatch.setattr(native_session.Metric, "upload", AsyncMock())
     monkeypatch.setitem(trace_module.astrbot_config, "trace_enable", False)
     monkeypatch.setattr(
@@ -649,6 +652,22 @@ def test_last_wakeup_on_stopped_platform_settles_without_next_event(
             await h.cron.run_job_now(missing.job_id)
             assert (await repo.get_alarm(second))["status"] == "failed"
             assert "未找到目标平台" in (await repo.events(second))[-1]["detail"]
+            h.bus.stopped_platforms.clear()
+            monkeypatch.setattr(
+                h.ctx,
+                "get_platform_inst",
+                lambda _: NS(meta=lambda: PlatformMetadata(id="target", name="aiocqhttp", description="离线")),
+            )
+            h.bus.pipeline_scheduler_mapping.clear()
+            third, no_sched = await h.add(once=True)
+            await h.cron.run_job_now(no_sched.job_id)
+            await h.drain()
+            assert not h.rt.alarm_tracker.dispatch_active(no_sched.job_id)
+            assert [e["kind"] for e in await repo.events(third)] == [
+                "dispatched",
+                "interrupted",
+            ]
+            assert (await repo.get_alarm(third))["status"] == "failed"
 
     arun(scenario())
 

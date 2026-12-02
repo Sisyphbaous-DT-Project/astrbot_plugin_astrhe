@@ -65,6 +65,11 @@ def messages_to_text(messages: Any) -> str:
             parts.append(str(msg.get("text", "") or ""))
         elif kind == "mention_user":
             parts.append(f"[@{msg.get('mention_user_id', '')}]")
+        elif kind == "file":
+            caption = str(msg.get("text", "") or "").strip()
+            if caption:
+                parts.append(caption)
+            parts.append(_MEDIA_TEXT["file"])
         else:
             parts.append(_MEDIA_TEXT.get(kind, f"[{kind}]"))
     return "".join(parts).strip()

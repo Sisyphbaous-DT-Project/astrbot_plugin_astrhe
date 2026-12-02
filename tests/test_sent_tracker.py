@@ -93,6 +93,11 @@ def _tracker(s, ctx):
 def test_text_and_target_helpers():
     assert messages_to_text(_args("生日快乐！")["messages"]) == "[@10001]生日快乐！"
     assert messages_to_text([{"type": "image", "url": "x"}]) == "[图片]"
+    assert (
+        messages_to_text([{"type": "file", "path": "a.pdf", "text": "今晚九点确认"}])
+        == "今晚九点确认[文件]"
+    )
+    assert messages_to_text([{"type": "file", "path": "a.pdf"}]) == "[文件]"
     assert sent_target(_result(f"Message sent to session {GROUP}")) == GROUP
     assert sent_target(_result("error: failed to send message")) == ""
     assert sent_target("Message sent to session bad") == ""
